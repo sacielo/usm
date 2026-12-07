@@ -1,7 +1,7 @@
 ! Compile options (run with: cat usm_test.F90 | sh)
-! # gfortran -O2 -cpp -include usm.F90 usm_test.F90 -o usm_test_cpu
-! # ifx -O3 -qopenmp -fopenmp-targets=spir64 -cpp -include usm.F90 usm_test.F90 -o usm_test_intel
-! # nvfortran -O3 -mp=gpu -gpu=cc90 -cpp -include usm.F90 usm_test.F90 -o usm_test_nvidia
+! # gfortran -O2 -cpp -D OFF= -include usm.F90 usm_test.F90 -o usm_test_cpu
+! # ifx -O3 -qopenmp -fopenmp-targets=spir64 -cpp -D OFF= -include usm.F90 usm_test.F90 -o usm_test_intel
+! # nvfortran -O3 -mp=gpu -gpu=cc90 -cpp -D OFF= -include usm.F90 usm_test.F90 -o usm_test_nvidia
 
 program usm_test
 
@@ -14,7 +14,7 @@ program usm_test
   real(real32) :: a0, expected
 
   n = 1000000_i8
-  call usm_allocate(a, n, ios)
+  allocate(a(n), stat=ios)
   if (ios /= 0) stop "alloc failed"
 
   do i = 1, n
