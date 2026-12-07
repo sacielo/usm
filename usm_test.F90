@@ -21,18 +21,39 @@ program usm_test
     a(i) = real(i, real32)
   end do
 
+  ! K1
   OFF
   do i = 1, n
     a(i) = a(i) + 0.5_real32
   end do
 
-  ! verify a few values
-  a0 = real(12345, real32)
-  expected = a0 + 0.5_real32
-  if (abs(a(12345) - expected) > 1e-5_real32) then
-    write(*,*) 'verification failed'
-    stop 1
-  end if
+  ! K2
+  OFF
+  do i = 1, n
+    a(i) = 0.5_real32 * a(i) * a(i)
+  end do
+
+  ! K3
+  OFF
+  do i = 1, n
+    a(i) = a(i) + 1.0_real32
+  end do
+
+  ! K4
+  OFF
+  do i = 1, n
+    a(i) = a(i) / 2.0_real32
+  end do
+
+  ! verification of all values
+  do i = 1, n
+    a0 = real(i-1, real32)   ! original values were i-1 before any kernels
+    expected = 0.25_real32 * (a0 + 0.5_real32) * (a0 + 0.5_real32) + 0.5_real32
+    if (abs(a(i) - expected) > 1.0e-3_real32 + 1.0e-5_real32 * abs(expected)) then
+      write(*,*) 'MISMATCH at ', i, ': got ', a(i), ', expected ', expected
+      stop 1
+    end if
+  end do
   write(*,*) 'OK'
 
   deallocate(a)
