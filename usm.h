@@ -72,7 +72,6 @@ static inline int usm_register(void *p, size_t n, int dev) {
   return ok;
 }
 
-/* Look up p; optionally remove it. Returns 1 if p came from usm_malloc. */
 static inline int usm_find(void *p, size_t *n, int *dev, int remove) {
   int found = 0;
   #pragma omp critical(usm_registry)
@@ -91,7 +90,7 @@ static inline int usm_find(void *p, size_t *n, int *dev, int remove) {
 }
 
 static inline void *usm_malloc(size_t n) {
-  if (omp_get_num_devices() == 0) return malloc(n);   /* no GPU: host memory */
+  if (omp_get_num_devices() == 0) return malloc(n);
   int dev = omp_get_default_device();
   void *p = omp_target_alloc_shared(n ? n : 1, dev);
   if (p && !usm_register(p, n, dev)) { omp_target_free(p, dev); p = NULL; }
@@ -109,13 +108,13 @@ static inline void usm_free(void *p) {
   size_t n; int dev;
   if (!p) return;
   if (usm_find(p, &n, &dev, 1)) omp_target_free(p, dev);
-  else free(p);                                       /* not ours */
+  else free(p);
 }
 
 static inline void *usm_realloc(void *p, size_t n) {
   size_t old; int dev;
   if (!p) return usm_malloc(n);
-  if (!usm_find(p, &old, &dev, 0)) return realloc(p, n);   /* not ours */
+  if (!usm_find(p, &old, &dev, 0)) return realloc(p, n);
   if (n == 0) { usm_free(p); return NULL; }
   void *q = usm_malloc(n);
   if (!q) return NULL;
@@ -129,9 +128,10 @@ static inline void *usm_realloc(void *p, size_t n) {
 #define realloc(p, n)  usm_realloc(p, n)
 #define free(p)        usm_free(p)
 
-#else  /* inactive: do nothing */
+#else
 
 #define OFF
 
 #endif
+
 #endif /* USM_H */
