@@ -4,6 +4,7 @@
 ! # nvfortran -O3 -mp=gpu -gpu=cc90 usm.F90 usm_test.F90 -o usm_test_nvidia
 
 program usm_test
+  use usm
   use, intrinsic :: iso_fortran_env, only: real32, i8 => int64
   implicit none
   !$omp requires unified_address
@@ -13,7 +14,7 @@ program usm_test
   real(real32) :: a0, expected
 
   n = 1000000_i8
-  allocate(a(n), stat=ios)
+  call usm_allocate(a, n, ios)
   if (ios /= 0) stop "alloc failed"
 
   do i = 1, n
