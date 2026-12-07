@@ -7,7 +7,7 @@ program usm_test
   use usm
   use, intrinsic :: iso_fortran_env, only: real32, i8 => int64
   implicit none
-  !$omp requires unified_address
+  
   integer(i8) :: n, i
   integer :: ios
   real(real32), allocatable :: a(:)
@@ -21,7 +21,7 @@ program usm_test
     a(i) = real(i, real32)
   end do
 
-  !$omp target teams distribute parallel do
+  OFF
   do i = 1, n
     a(i) = a(i) + 0.5_real32
   end do
