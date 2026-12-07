@@ -1,6 +1,4 @@
 #include <stdio.h>
-#include "usm.h"
-
 int main(void) {
     const int n = 1000000;
     float *a = (float*)malloc(n * sizeof *a);
