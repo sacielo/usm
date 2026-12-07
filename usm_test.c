@@ -22,7 +22,7 @@ int main(void) {
 
 #if 0
 # Compile options (run with: cat usm_test.c | sh)
-# gcc -O2 -fopenmp usm_test.c -o usm_test_cpu
+# gcc -O2 -fopenmp -include usm.h usm_test.c -o usm_test_cpu
 # On Intel offload (ng2d):
 #   module load intel/2024.1.0
 #   icx -O3 -fiopenmp -fopenmp-targets=spir64 usm_test.c -o usm_test_intel
