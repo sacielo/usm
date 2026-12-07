@@ -23,27 +23,19 @@ program usm_test
 
   ! K1
   OFF
-  do i = 1, n
-    a(i) = a(i) + 0.5_real32
-  end do
+  do i = 1, n; a(i) = a(i) + 0.5_real32; end do
 
   ! K2
   OFF
-  do i = 1, n
-    a(i) = 0.5_real32 * a(i) * a(i)
-  end do
+  do i = 1, n; a(i) = 0.5_real32 * a(i) * a(i); end do
 
   ! K3
   OFF
-  do i = 1, n
-    a(i) = a(i) + 1.0_real32
-  end do
+  do i = 1, n; a(i) = a(i) + 1.0_real32; end do
 
   ! K4
   OFF
-  do i = 1, n
-    a(i) = a(i) / 2.0_real32
-  end do
+  do i = 1, n; a(i) = a(i) / 2.0_real32; end do
 
   ! verification of all values
   do i = 1, n
