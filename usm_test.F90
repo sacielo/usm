@@ -1,5 +1,6 @@
 #if 0
   gfortran -O2 -cpp usm.F90 usm_test.F90 -o usm_test_cpu
+  gfortran -O2 -fopenmp -cpp usm.F90 usm_test.F90 -o usm_test_omp
   ifx -O3 -qopenmp -fopenmp-targets=spir64 -cpp usm.F90 usm_test.F90 -o usm_test_intel
   nvfortran -O3 -mp=gpu -gpu=cc90 -cpp usm.F90 usm_test.F90 -o usm_test_nvidia
 #endif
