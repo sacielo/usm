@@ -8,7 +8,11 @@
 #include <stdlib.h>
 #include <math.h>
 #ifndef OFF
+#ifdef _OPENMP
+#define OFF _Pragma("omp target teams distribute parallel for")
+#else
 #define OFF
+#endif
 #endif
 int main(int argc, char **argv) {
     int n = argc > 1 ? atoi(argv[1]) : 1000000;
