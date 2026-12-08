@@ -5,9 +5,6 @@
 #endif
 
 module usm
-#if !defined(__PGI)
-!$omp requires unified_address
-#endif
   use, intrinsic :: iso_fortran_env, only: real32, real64
 #if defined(__INTEL_LLVM_COMPILER)
   !$ use omp_lib

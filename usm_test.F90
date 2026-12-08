@@ -12,6 +12,9 @@ program usm_test
   use usm
   use, intrinsic :: iso_fortran_env, only: real32, i8 => int64
   implicit none
+#if !defined(__PGI)
+  !$omp requires unified_address
+#endif
 
   integer(i8) :: n
   integer :: ni, i, ios
