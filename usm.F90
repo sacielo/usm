@@ -1,7 +1,8 @@
 #if 0
-  gfortran -O2 -cpp usm.F90 usm_test.F90 -o usm_test_cpu
-  ifx -O3 -qopenmp -fopenmp-targets=spir64 -cpp usm.F90 usm_test.F90 -o usm_test_intel
-  nvfortran -O3 -mp=gpu -gpu=cc90 -cpp usm.F90 usm_test.F90 -o usm_test_nvidia
+  compile together with codes that use call usm_allocate(a, n, ios):
+  gfortran  -O2 -cpp -D OFF= usm.F90 code.F90
+  ifx       -O3 -cpp -D OFF= -include usm.F90 code.F90 -qopenmp -fopenmp-targets=spir64
+  nvfortran -O3 -cpp -D OFF= -include usm.F90 code.F90 -mp=gpu -gpu=cc90
 #endif
 
 module usm
