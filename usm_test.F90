@@ -1,10 +1,10 @@
-! Compile options (run with: cat usm_test.F90 | sh)
-! # gfortran -O2 -cpp -D OFF= -include usm.F90 usm_test.F90 -o usm_test_cpu
-! # ifx -O3 -qopenmp -fopenmp-targets=spir64 -cpp -D OFF= -include usm.F90 usm_test.F90 -o usm_test_intel
-! # nvfortran -O3 -mp=gpu -gpu=cc90 -cpp -D OFF= -include usm.F90 usm_test.F90 -o usm_test_nvidia
+#if 0
+  gfortran -O2 -cpp -D OFF= -include usm.F90 usm_test.F90 -o usm_test_cpu
+  ifx -O3 -qopenmp -fopenmp-targets=spir64 -cpp -D OFF= -include usm.F90 usm_test.F90 -o usm_test_intel
+  nvfortran -O3 -mp=gpu -gpu=cc90 -cpp -D OFF= -include usm.F90 usm_test.F90 -o usm_test_nvidia
+#endif 
 
 program usm_test
-
   use, intrinsic :: iso_fortran_env, only: real32, i8 => int64
   implicit none
   
@@ -17,21 +17,15 @@ program usm_test
   allocate(a(n), stat=ios)
   if (ios /= 0) stop "alloc failed"
 
-  do i = 1, n
-    a(i) = real(i, real32)
-  end do
-
+  do i=1,n; a(i) = real(i-1, real32)         ; end do
   OFF
-  do i = 1, n; a(i) = a(i) + 0.5_real32; end do
-
+  do i=1,n; a(i) = a(i) + 0.5_real32       ; end do
   OFF
-  do i = 1, n; a(i) = 0.5_real32 * a(i) * a(i); end do
-
+  do i=1,n; a(i) = 0.5_real32 * a(i) * a(i); end do
   OFF
-  do i = 1, n; a(i) = a(i) + 1.0_real32; end do
-
+  do i=1,n; a(i) = a(i) + 1.0_real32       ; end do
   OFF
-  do i = 1, n; a(i) = a(i) / 2.0_real32; end do
+  do i=1,n; a(i) = a(i) / 2.0_real32       ; end do
 
   ! verification of all values
   do i = 1, n
