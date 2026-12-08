@@ -1,8 +1,8 @@
-/*
- * usm.h - plain malloc/free that become shared-USM allocations when (and only
- * when) the code is built with Intel icx and OpenMP enabled. In every other
- * build this header does nothing: malloc/free are untouched, OFF is empty, and
- * no omp.h is included, so the source compiles silently with any C compiler.
+/* usm.h - OFF pragma that offloads to the GPU when (and only when) the code is
+ * built with OpenMP, plus malloc/free that become shared-USM allocations when
+ * (and only when) built with Intel icx. In every other build this header does
+ * nothing: malloc/free are untouched, OFF is empty, and no omp.h is included,
+ * so the source compiles silently with any C compiler.
  *
  * Usage:
  *   #include <stdio.h>      // all system headers first,
@@ -14,13 +14,18 @@
  *   free(a);
  *
  * Build:
- *   icx -fiopenmp -fopenmp-targets=spir64 prog.c   // active, offloads
+ *   icx -fiopenmp -fopenmp-targets=spir64 prog.c   // active, offloads, USM malloc
+ *   nvc -mp=gpu -gpu=cc90 prog.c                   // active, offloads, plain malloc
+ *   gcc -fopenmp prog.c -lm                         // active, offloads (0 devices -> host)
  *   gcc prog.c -lm                                  // inactive, plain C
- *   -DUSM_DISABLE                                   // force inactive with icx
+ *   -DUSM_DISABLE                                   // force inactive
  *
  * Notes:
- *  - Active when _OPENMP and __INTEL_LLVM_COMPILER are both defined. The
- *    preprocessor cannot see -fopenmp-targets, so with -fiopenmp but no
+ *  - OFF is defined when _OPENMP is defined (any compiler). A target region
+ *    without any device simply runs on the host, so gcc builds stay correct.
+ *  - The malloc redirection is extra: it turns on only with
+ *    __INTEL_LLVM_COMPILER, so Intel builds get zero-copy USM allocations.
+ *    The preprocessor cannot see -fopenmp-targets, so with -fiopenmp but no
  *    offload target there are 0 devices at run time and malloc falls back to
  *    the host allocator.
  *  - Allocations come from omp_target_alloc_shared (an Intel extension).
@@ -39,12 +44,16 @@
 #include <stdlib.h>
 #include <string.h>
 
-#if defined(_OPENMP) && defined(__INTEL_LLVM_COMPILER) && !defined(USM_DISABLE)
+#if defined(_OPENMP) && !defined(USM_DISABLE)
 
-#define USM_ACTIVE 1
 #include <omp.h>
+#if !defined(__PGI)   /* NVHPC does not support "requires unified_address" */
 #pragma omp requires unified_address
+#endif
 #define OFF _Pragma("omp target teams distribute parallel for")
+
+#if defined(__INTEL_LLVM_COMPILER)
+#define USM_ACTIVE 1
 
 typedef struct { void *p; size_t n; int dev; } usm_entry_t;
 
@@ -127,6 +136,8 @@ static inline void *usm_realloc(void *p, size_t n) {
 #define calloc(a, b)   usm_calloc(a, b)
 #define realloc(p, n)  usm_realloc(p, n)
 #define free(p)        usm_free(p)
+
+#endif /* __INTEL_LLVM_COMPILER */
 
 #else
 
