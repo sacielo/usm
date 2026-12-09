@@ -11,7 +11,7 @@
 program usm_test
   use, intrinsic :: iso_fortran_env, only: real32, i8 => int64
   implicit none
-#if !defined(__PGI) && defined(_OPENMP)
+#if !defined(__PGI)
   !$omp requires unified_address
 #endif
 
