@@ -1,55 +1,48 @@
 # usm
 
-A minimal, **transparent GPU offload** scheme that works for existing C and Fortran
-code without changing data clauses or adding per‑allocation bookkeeping.
+A minimal, **transparent GPU offload** scheme for existing C and Fortran code:
+one macro (`OFF`) marks a loop for offload, allocations become zero-copy USM
+on Intel, and without OpenMP or without a device the same source runs as an
+ordinary CPU program.
 
-## Files in this repository
+## Files
 
-| File | Language | Purpose |
-|------|----------|---------|
-| `usm.h` | C header | Redefines `malloc`, `calloc`, `realloc`, `free` to use Intel shared‑USM when the code is compiled with Intel `icx`/`ifx` and OpenMP enabled. When OpenMP is not active the macros are no‑ops, so the source compiles as normal C. |
-| `usm.F90` | Fortran (fixed‑source) | Provides the same USM‑allocation behaviour for Fortran via the `usm_allocate` interface (see `usm.F90`). When compiled with Intel `ifx` + OpenMP, the allocation uses the `!$omp allocators` directive for zero‑copy USM; otherwise it falls back to plain `allocate`. |
-| `usm_test.c` | C | Small end‑to‑end example using `usm.h`. It allocates an array, runs an offload loop with the `OFF` pragma, verifies the result and frees the memory. |
-| `usm_test.F90` | Fortran | The Fortran counterpart of the C test. It uses the `usm.F90` allocation routine and a single `!$omp target teams distribute parallel do` region. |
+| File | Purpose |
+|------|---------|
+| `usm.h` | C header. Defines `OFF` as an offload pragma when OpenMP is active; on Intel it also redirects `malloc`/`calloc`/`realloc`/`free` to shared USM. No-ops otherwise. |
+| `usm.F90` | Fortran module. Provides `usm_allocate(a, n, ios)`: USM allocation on Intel (`!$omp allocators`), plain `allocate` elsewhere. Compile it together with your code. |
+| `usm_test.c` | C test: allocates, runs 4 `OFF` kernels, verifies. Array size from `argv[1]` (default 1e6). |
+| `usm_test.F90` | Fortran test: same 4 kernels with flat `OFF` loops. Standalone: compiles without `usm.h`/`usm.F90`. |
 
-## How to build
+Both test files are standalone: each defines `OFF` itself if not already
+defined (offload pragma with OpenMP, inert otherwise).
 
-The compile commands are embedded at the top of each source file as a block that can be executed with `cat <file> | sh`.
+## Build
 
-### C test (`usm_test.c`)
-
-```sh
-# CPU‑only (any compiler supporting OpenMP)
-# gcc -O2 -fopenmp usm_test.c -o usm_test_cpu
-
-# Intel offload (ng2d – PVC)
-# module load intel/2024.1.0
-# icx -O3 -fiopenmp -fopenmp-targets=spir64 usm_test.c -o usm_test_intel
-
-# NVIDIA offload (simba – GH200)
-# module load cuda/13.1 nvidia/26.3
-# nvc -O3 -mp=gpu -gpu=cc90 usm_test.c -o usm_test_nvidia
-```
-
-### Fortran test (`usm_test.F90`)
+Compile lines are embedded in the headers of each source file and can be run
+with `cat <file> | sh`.
 
 ```sh
-# CPU‑only
-# gfortran -O2 usm.F90 usm_test.F90 -o usm_test_cpu
+# C (usm_test.c)
+gcc    -O2 -include usm.h usm_test.c -o usm_c_cpu
+gcc    -O2 -include usm.h usm_test.c -o usm_c_omp    -fopenmp
+icx    -O3 -include usm.h usm_test.c -o usm_c_intel  -fiopenmp -fopenmp-targets=spir64
+nvc    -O3 -include usm.h usm_test.c -o usm_c_nvidia -mp=gpu -gpu=cc90
 
-# Intel offload (PVC)
-# module load intel/2024.1.0
-# ifx -O3 -qopenmp -fopenmp-targets=spir64 usm.F90 usm_test.F90 -o usm_test_intel
-
-# NVIDIA offload (GH200)
-# module load cuda/13.1 nvidia/26.3
-# nvfortran -O3 -mp=gpu -gpu=cc90 usm.F90 usm_test.F90 -o usm_test_nvidia
+# Fortran (usm_test.F90)
+gfortran  -O2 -cpp usm_test.F90 -o usm_f_cpu
+gfortran  -O2 -cpp usm_test.F90 -o usm_f_omp   -fopenmp
+ifx       -O3 -cpp usm_test.F90 -o usm_f_intel  -qopenmp -fopenmp-targets=spir64
+nvfortran -O3 -cpp usm_test.F90 -o usm_f_nvidia -mp=gpu -gpu=cc90
 ```
 
-All four build variants produce a program that prints `OK` after a successful
-verification of the offloaded computation. When OpenMP is disabled or the
-compiler does not support offload, the same source builds and runs as a plain
-CPU program.
+`-cpp` is required for Fortran (it enables `#` directives in the file).
+
+## Run
+
+Every build prints `OK` after verifying all values. With a GPU present the
+kernels run there; without OpenMP or without a device they run on the CPU
+(parallel with `-fopenmp` builds and `OMP_NUM_THREADS`).
 
 ## License
 
